@@ -2,8 +2,8 @@ name: Incremental Checkstyle CI
 
 # Workflow này sẽ chạy mỗi khi có người tạo Pull Request ghép code vào nhánh main
 on:
-#  push:
-#    branches: [ "master" ]
+  push:
+    branches: [ "master" ]
   pull_request:
     branches: [ "master" ]
 

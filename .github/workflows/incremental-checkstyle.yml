@@ -1,0 +1,48 @@
+name: Incremental Checkstyle CI
+
+# Workflow này sẽ chạy mỗi khi có người tạo Pull Request ghép code vào nhánh main
+on:
+#  push:
+#    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+
+jobs:
+  checkstyle:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Tải source code về server của GitHub
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # CỰC KỲ QUAN TRỌNG: Cần lấy toàn bộ lịch sử Git để so sánh sự thay đổi
+
+      # 2. Cài đặt môi trường Java (thay đổi phiên bản 17 thành bản bạn đang dùng)
+      - name: Set up JDK 17
+        uses: actions/setup-java@v3
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      # 3. Tìm các file .java đã bị thay đổi trong Pull Request này
+      - name: Get changed .java files
+        id: changed-files
+        uses: tj-actions/changed-files@v42
+        with:
+          files: '**/*.java' # Chỉ lọc các file có đuôi .java
+
+      # 4. Tải file chạy Checkstyle (Chỉ chạy nếu có file .java bị thay đổi)
+      - name: Download Checkstyle CLI
+        if: steps.changed-files.outputs.any_changed == 'true'
+        run: wget https://github.com/checkstyle/checkstyle/releases/download/checkstyle-10.20.1/checkstyle-10.20.1-all.jar -O checkstyle.jar
+
+      # 5. Chạy Checkstyle chỉ trên các file vừa tìm được
+      - name: Run Checkstyle on changed files
+        if: steps.changed-files.outputs.any_changed == 'true'
+        run: |
+          echo "Đang quét các file:"
+          echo "${{ steps.changed-files.outputs.all_changed_files }}"
+          
+          # Chạy checkstyle, truyền danh sách file thay đổi vào cuối lệnh
+          java -jar checkstyle.jar -c sun_checks.xml ${{ steps.changed-files.outputs.all_changed_files }}
